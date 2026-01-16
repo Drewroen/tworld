@@ -201,7 +201,7 @@ static int layoutscreen(void)
 
     invloc.x = infoloc.x;
     invloc.y = infoloc.y + infoloc.h + MARGINH;
-    invloc.w = 4 * geng.wtile;
+    invloc.w = 5 * geng.wtile;
     invloc.h = 2 * geng.htile;
 
     screenw = infoloc.x + infoloc.w + MARGINW;
@@ -434,13 +434,18 @@ static void displayinfo(gamestate const *state, int timeleft, int besttime)
     }
     fillrect(&rect);
 
-    for (n = 0 ; n < 4 ; ++n) {
-	drawfulltileid(geng.screen,
-		     invloc.x + n * geng.wtile, invloc.y,
-		     (state->keys[n] ? Key_Red + n : Empty));
-	drawfulltileid(geng.screen,
-		     invloc.x + n * geng.wtile, invloc.y + geng.htile,
-		     (state->boots[n] ? Boots_Ice + n : Empty));
+    {
+	static int const keytiles[5] = {Key_Red, Key_Blue, Key_Yellow, Key_Green, Key_Black};
+	for (n = 0 ; n < 5 ; ++n) {
+	    drawfulltileid(geng.screen,
+			 invloc.x + n * geng.wtile, invloc.y,
+			 (state->keys[n] ? keytiles[n] : Empty));
+	}
+	for (n = 0 ; n < 4 ; ++n) {
+	    drawfulltileid(geng.screen,
+			 invloc.x + n * geng.wtile, invloc.y + geng.htile,
+			 (state->boots[n] ? Boots_Ice + n : Empty));
+	}
     }
 
     if (state->statusflags & SF_INVALID) {

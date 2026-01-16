@@ -123,6 +123,7 @@ static tileidinfo const tileidmap[NTILES] = {
     { Key_Blue,			 6,  4,  9,  4, TILEIMG_TRANSPCELS },
     { Key_Yellow,		 6,  7,  9,  7, TILEIMG_TRANSPCELS },
     { Key_Green,		 6,  6,  9,  6, TILEIMG_TRANSPCELS },
+    { Key_Black,		 7,  0, 10,  0, TILEIMG_TRANSPCELS },
     { Boots_Ice,		 6, 10,  9, 10, TILEIMG_TRANSPCELS },
     { Boots_Slide,		 6, 11,  9, 11, TILEIMG_TRANSPCELS },
     { Boots_Fire,		 6,  9,  9,  9, TILEIMG_TRANSPCELS },
@@ -1159,8 +1160,8 @@ int loadtileset(char const *filename, int complain)
 	h = tiles->h / 16;
 	freetileset();
 	f = settilesize(w, h) && initmaskedtileset(tiles);
-    } else if (tiles->w % 7 == 0 && tiles->h % 16 == 0) {
-	w = tiles->w / 7;
+    } else if (tiles->w % 9 == 0 && tiles->h % 16 == 0) {
+	w = tiles->w / 9;
 	h = tiles->h / 16;
 	freetileset();
 	f = settilesize(w, h) && initsmalltileset(tiles);

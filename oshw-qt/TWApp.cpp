@@ -22,7 +22,7 @@ TileWorldApp* g_pApp = nullptr;
 TileWorldMainWnd* g_pMainWnd = nullptr;
 
 
-const QString TileWorldApp::s_sTitle = QStringLiteral("Tile World");
+const QString TileWorldApp::s_sTitle = QStringLiteral("Tile World Modded");
 
 
 TileWorldApp::TileWorldApp(int& argc, char** argv)

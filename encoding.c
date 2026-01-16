@@ -137,7 +137,8 @@ static int const fileids[] = {
 /* 6C Chip N			*/	crtile(Chip, NORTH),
 /* 6D Chip W			*/	crtile(Chip, WEST),
 /* 6E Chip S			*/	crtile(Chip, SOUTH),
-/* 6F Chip E			*/	crtile(Chip, EAST)
+/* 6F Chip E			*/	crtile(Chip, EAST),
+/* 70 Black key			*/	Key_Black
 };
 
 /* Initialize the gamestate by reading the level data, in MS dat-file

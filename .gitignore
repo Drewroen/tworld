@@ -4,3 +4,5 @@
 /comptime.h
 /oshw-qt/ui_*.h
 /oshw-qt/moc_*.cpp
+build
+.vscode/

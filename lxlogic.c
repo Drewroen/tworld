@@ -153,14 +153,15 @@ static short *_possession(int obj)
       case Key_Blue:		return &state->keys[1];
       case Key_Yellow:		return &state->keys[2];
       case Key_Green:		return &state->keys[3];
+      case Key_Black:		return &state->keys[4];
       case Boots_Ice:		return &state->boots[0];
       case Boots_Slide:		return &state->boots[1];
       case Boots_Fire:		return &state->boots[2];
       case Boots_Water:		return &state->boots[3];
-      case Door_Red:		return &state->keys[0];
-      case Door_Blue:		return &state->keys[1];
-      case Door_Yellow:		return &state->keys[2];
-      case Door_Green:		return &state->keys[3];
+      case Door_Red:		return state->keys[0] ? &state->keys[0] : &state->keys[4];
+      case Door_Blue:		return state->keys[1] ? &state->keys[1] : &state->keys[4];
+      case Door_Yellow:		return state->keys[2] ? &state->keys[2] : &state->keys[4];
+      case Door_Green:		return state->keys[3] ? &state->keys[3] : &state->keys[4];
       case Ice:			return &state->boots[0];
       case IceWall_Northwest:	return &state->boots[0];
       case IceWall_Northeast:	return &state->boots[0];
@@ -664,8 +665,8 @@ static struct { unsigned char chip, block, creature; } const movelaws[] = {
     { 0, 0, 0 },
     /* Overlay_Buffer */
     { 0, 0, 0 },
-    /* Floor_Reserved2 */
-    { 0, 0, 0 },
+    /* Key_Black */
+    { ALL_IN_OUT, ALL_IN_OUT, ALL_IN_OUT },
     /* Floor_Reserved1 */
     { 0, 0, 0 }
 };
@@ -1346,7 +1347,7 @@ static int endmovement(creature *cr, int stationary)
 	  case Door_Yellow:
 	  case Door_Green:
 	    _assert(possession(floor));
-	    if (floor != Door_Green)
+	    if (floor != Door_Green || !state->keys[3])
 		--possession(floor);
 	    floorat(cr->pos) = Empty;
 	    addsoundeffect(SND_DOOR_OPENED);
@@ -1355,6 +1356,7 @@ static int endmovement(creature *cr, int stationary)
 	  case Key_Blue:
 	  case Key_Yellow:
 	  case Key_Green:
+	  case Key_Black:
 	    if (possession(floor) == 255)
 		possession(floor) = -1;
 	    /* Intentional fall-through */
@@ -1892,7 +1894,8 @@ static int initgame(gamelogic *logic)
 
     possession(Key_Red) = possession(Key_Blue)
 			= possession(Key_Yellow)
-			= possession(Key_Green) = 0;
+			= possession(Key_Green)
+			= possession(Key_Black) = 0;
     possession(Boots_Ice) = possession(Boots_Slide)
 			  = possession(Boots_Fire)
 			  = possession(Boots_Water) = 0;

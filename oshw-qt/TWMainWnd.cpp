@@ -552,7 +552,7 @@ bool TileWorldMainWnd::CreateGameDisplay()
 	
 	int w = NXTILES*geng.wtile, h = NYTILES*geng.htile;
 	m_pSurface = static_cast<Qt_Surface*>(TW_NewSurface(w, h, false));
-	m_pInvSurface = static_cast<Qt_Surface*>(TW_NewSurface(4*geng.wtile, 2*geng.htile, false));
+	m_pInvSurface = static_cast<Qt_Surface*>(TW_NewSurface(5*geng.wtile, 2*geng.htile, false));
 
 	m_pGameWidget->setPixmap(m_pSurface->GetPixmap());
 	m_pObjectsWidget->setPixmap(m_pInvSurface->GetPixmap());
@@ -741,12 +741,18 @@ bool TileWorldMainWnd::DisplayGame(const gamestate* pState, int nTimeLeft, int n
 		DisplayMapView(pState);
 	}
 	
-	for (int i = 0; i < 4; ++i)
 	{
-		drawfulltileid(m_pInvSurface, i*geng.wtile, 0,
-			(pState->keys[i] ? Key_Red+i : Empty));
-		drawfulltileid(m_pInvSurface, i*geng.wtile, geng.htile,
-			(pState->boots[i] ? Boots_Ice+i : Empty));
+		static int const keytiles[5] = {Key_Red, Key_Blue, Key_Yellow, Key_Green, Key_Black};
+		for (int i = 0; i < 5; ++i)
+		{
+			drawfulltileid(m_pInvSurface, i*geng.wtile, 0,
+				(pState->keys[i] ? keytiles[i] : Empty));
+		}
+		for (int i = 0; i < 4; ++i)
+		{
+			drawfulltileid(m_pInvSurface, i*geng.wtile, geng.htile,
+				(pState->boots[i] ? Boots_Ice+i : Empty));
+		}
 	}
 	m_pObjectsWidget->setPixmap(m_pInvSurface->GetPixmap());
 

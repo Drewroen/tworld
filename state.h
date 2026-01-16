@@ -86,8 +86,7 @@ enum
 
     Overlay_Buffer	= 0x3D,
 
-    Floor_Reserved2	= 0x3E,
-    Floor_Reserved1	= 0x3F,
+    Key_Black		= 0x3E,
 
     Chip		= 0x40,
 
@@ -120,10 +119,10 @@ enum
 #define	isslide(f)	((f) >= Slide_North && (f) <= Slide_Random)
 #define	isice(f)	((f) >= Ice && (f) <= IceWall_Southeast)
 #define	isdoor(f)	((f) >= Door_Red && (f) <= Door_Green)
-#define	iskey(f)	((f) >= Key_Red && (f) <= Key_Green)
+#define	iskey(f)	(((f) >= Key_Red && (f) <= Key_Green) || (f) == Key_Black)
 #define	isboots(f)	((f) >= Boots_Ice && (f) <= Boots_Water)
 #define	ismsspecial(f)	((f) >= Drowned_Chip && (f) <= Overlay_Buffer)
-#define	isfloor(f)	((f) <= Floor_Reserved1)
+#define	isfloor(f)	((f) <= Overlay_Buffer)
 #define	iscreature(f)	((f) >= Chip && (f) < Water_Splash)
 #define	isanimation(f)	((f) >= Water_Splash && (f) <= Animation_Reserved1)
 
@@ -240,7 +239,7 @@ typedef struct gamestate {
     short		chipsneeded;		/* no. of chips still needed */
     short		xviewpos;		/* the visible part of the */
     short		yviewpos;		/*   map (ie, where Chip is) */
-    short		keys[4];		/* keys collected */
+    short		keys[5];		/* keys collected */
     short		boots[4];		/* boots collected */
     short		statusflags;		/* flags (see below) */
     short		lastmove;		/* most recent move */
@@ -280,6 +279,7 @@ typedef struct gamestate {
 #define	bluekeys(st)		((st)->keys[1])
 #define	yellowkeys(st)		((st)->keys[2])
 #define	greenkeys(st)		((st)->keys[3])
+#define	blackkeys(st)		((st)->keys[4])
 #define	iceboots(st)		((st)->boots[0])
 #define	slideboots(st)		((st)->boots[1])
 #define	fireboots(st)		((st)->boots[2])
