@@ -17,6 +17,7 @@
 #include "../oshw.h"
 #include "../err.h"
 #include "../help.h"
+#include "TWTextCoder.h"
 
 extern int pedanticmode;
 
@@ -132,7 +133,7 @@ void TWTableModel::SetTableSpec(const tablespec* pSpec)
 		const char* p = *pp;
 		ItemInfo ii;
 
-		ii.sText = QString::fromLatin1(p + 2);
+		ii.sText = TWTextCoder::decode(p + 2);
 		// The "center dot" character (U+00B7) isn't very visible in
 		// some fonts, so we use U+25CF instead.
 		ii.sText.replace(QChar(0x00B7), QChar(0x25CF));
@@ -216,6 +217,8 @@ TileWorldMainWnd::TileWorldMainWnd(QWidget* pParent, Qt::WindowFlags flags)
 	m_nTimeLeft(TIME_NIL),
 	m_bTimedLevel(false),
 	m_bReplay(false),
+    m_title(""),
+    m_author(""),
 	m_pSortFilterProxyModel()
 {
 	setupUi(this);
@@ -452,7 +455,7 @@ bool TileWorldMainWnd::HandleEvent(QObject* pObject, QEvent* pEvent)
 			if (pObject != m_pGameWidget)
 				return false;
 			QMouseEvent* pMouseEvent = static_cast<QMouseEvent*>(pEvent);
-			mouseeventcallback(pMouseEvent->x(), pMouseEvent->y(), pMouseEvent->button(),
+			mouseeventcallback(pMouseEvent->pos().x(), pMouseEvent->pos().y(), pMouseEvent->button(),
 				(eType == QEvent::MouseButtonPress));
 			return true;
 		}
@@ -522,7 +525,12 @@ void TileWorldMainWnd::OnPlayback()
  */
 int setkeyboardrepeat(int enable)
 {
-	return g_pMainWnd->SetKeyboardRepeat(enable);
+	if (g_pMainWnd) {
+		return g_pMainWnd->SetKeyboardRepeat(enable);
+	}
+	else {
+		return true;
+	}
 }
 
 bool TileWorldMainWnd::SetKeyboardRepeat(bool bEnable)
@@ -643,15 +651,28 @@ bool TileWorldMainWnd::DisplayGame(const gamestate* pState, int nTimeLeft, int n
 
 		m_pLCDNumber->display(pState->game->number);
 
-		QString sTitle = QString::fromLatin1(pState->game->name);
-		m_pLblTitle->setText(sTitle);
-		Qt::AlignmentFlag halign = (m_pLblTitle->sizeHint().width() <= m_pLblTitle->width()) ? Qt::AlignHCenter : Qt::AlignLeft;
-		m_pLblTitle->setAlignment(halign | Qt::AlignVCenter);
+		m_title = TWTextCoder::decode(pState->game->name);
+        m_bOFNT = (m_title.compare(QStringLiteral("YOU CAN'T TEACH AN OLD FROG NEW TRICKS"),
+                                  Qt::CaseInsensitive) == 0);
+
+        m_pLblTitle->setText(m_title);
+        Qt::AlignmentFlag halign = (m_pLblTitle->sizeHint().width() <= m_pLblTitle->width()) ? Qt::AlignHCenter : Qt::AlignLeft;
+        m_pLblTitle->setAlignment(halign | Qt::AlignVCenter);
+
+        m_author = TWTextCoder::decode(pState->game->author);
+        if (m_author.isEmpty()) {
+            m_author = m_ccxLevelset.vecLevels[m_nLevelNum].sAuthor;
+        }
+        if (!m_author.isEmpty()) {
+            m_pLblAuthor->setText(m_author);
+            halign = (m_pLblAuthor->sizeHint().width() <= m_pLblAuthor->width()) ? Qt::AlignHCenter : Qt::AlignLeft;
+            m_pLblAuthor->setAlignment(halign | Qt::AlignVCenter);
+            m_pLblAuthor->show();
+        } else {
+            m_pLblAuthor->hide();
+        }
 		
-		m_pLblPassword->setText(QString::fromLatin1(pState->game->passwd));
-		
-		m_bOFNT = (sTitle.compare(QStringLiteral("YOU CAN'T TEACH AN OLD FROG NEW TRICKS"),
-			Qt::CaseInsensitive) == 0);
+		m_pLblPassword->setText(TWTextCoder::decode(pState->game->passwd));
 
 		m_pSldSeek->setValue(0);
 		bool bHasSolution = hassolution(pState->game);
@@ -727,7 +748,12 @@ bool TileWorldMainWnd::DisplayGame(const gamestate* pState, int nTimeLeft, int n
 		menu_Game->setEnabled(false);
 		menu_Solution->setEnabled(false);
 		menu_Help->setEnabled(false);
-		action_GoTo->setEnabled(false);
+
+        menu_Game->hide();
+        menu_Solution->hide();
+        menu_Help->hide();
+
+        action_GoTo->setEnabled(false);
 		action_Prologue->setEnabled(false);
 		action_Epilogue->setEnabled(false);
 	}
@@ -770,8 +796,13 @@ bool TileWorldMainWnd::DisplayGame(const gamestate* pState, int nTimeLeft, int n
 		else
 			sFormat = QStringLiteral("---");
 
-		if ((bTimedLevel || bForceShowTimer) && nBestTime != TIME_NIL)
-			sFormat += QStringLiteral(" (%1)").arg(nTimeLeft-nBestTime);
+		if ((bTimedLevel || bForceShowTimer) && nBestTime != TIME_NIL) {
+            int value = nTimeLeft-nBestTime;
+            if (value >= 0)
+                sFormat += QStringLiteral(" (+%1)").arg(value);
+            else
+                sFormat += QStringLiteral(" (%1)").arg(value);
+        }
 		m_pPrgTime->setFormat(sFormat);
 	}
 
@@ -790,12 +821,12 @@ bool TileWorldMainWnd::DisplayGame(const gamestate* pState, int nTimeLeft, int n
 		if (bShowInitState && m_bReplay)
 		{
 			if (SetHintMode(HINT_INITSTATE))
-				m_pLblHint->setText(QString::fromLatin1(getinitstatestring()));
+				m_pLblHint->setText(TWTextCoder::decode(getinitstatestring()));
 		}
 		else if (bShowHint)
 		{
 			if (SetHintMode(HINT_TEXT))
-				m_pLblHint->setText(QString::fromLatin1(pState->hinttext));
+				m_pLblHint->setText(TWTextCoder::decode(pState->hinttext));
 		}
 		else if (SetHintMode(HINT_EMPTY))
 			m_pLblHint->clear();
@@ -816,7 +847,7 @@ void TileWorldMainWnd::CheckForProblems(const gamestate* pState)
 	{
 		s = tr("This level is reported to be unsolvable");
 		if (*pState->game->unsolvable)
-			s += QStringLiteral(": ") + QString::fromLatin1(pState->game->unsolvable);
+			s += QStringLiteral(": ") + TWTextCoder::decode(pState->game->unsolvable);
 		s += QLatin1Char('.');
 	}
 	else
@@ -1004,8 +1035,6 @@ int TileWorldMainWnd::DisplayEndMessage(int nBaseScore, int nTimeScore, long lTo
 	
 	if (nCompleted > 0)	// Success
 	{
-		QString sTitle = m_pLblTitle->text();
-		QString sAuthor = m_ccxLevelset.vecLevels[m_nLevelNum].sAuthor;
 		const char* szMsg = nullptr;
 		if (m_bReplay)
 			szMsg = "Alright!";
@@ -1022,11 +1051,11 @@ int TileWorldMainWnd::DisplayEndMessage(int nBaseScore, int nTimeScore, long lTo
 		strm
 			<< "<table>"
 			// << "<tr><td><hr></td></tr>"
-			<< "<tr><td><big><b>" << sTitle << "</b></big></td></tr>"
+			<< "<tr><td><big><b>" << m_title << "</b></big></td></tr>"
 			// << "<tr><td><hr></td></tr>"
 			;
-		if (!sAuthor.isEmpty())
-			strm << "<tr><td>by " << sAuthor << "</td></tr>";
+		if (!m_author.isEmpty())
+			strm << "<tr><td>by " << m_author << "</td></tr>";
 		strm
 			<< "<tr><td><hr></td></tr>"
 			<< "<tr><td>&nbsp;</td></tr>"
@@ -1077,9 +1106,9 @@ int TileWorldMainWnd::DisplayEndMessage(int nBaseScore, int nTimeScore, long lTo
 		
 		msgBox.setWindowTitle(m_bReplay ? tr("Replay Completed") : tr("Level Completed"));
 
-		m_sTextToCopy = QString::fromLatin1(
+		m_sTextToCopy = TWTextCoder::decode(
 			timestring(m_nLevelNum,
-				sTitle.toLatin1().constData(),
+                       TWTextCoder::encode(m_title).constData(),
 				m_nTimeLeft, m_bTimedLevel, false));
 
 		msgBox.addButton(tr("&Onward!"), QMessageBox::AcceptRole);
@@ -1089,6 +1118,10 @@ int TileWorldMainWnd::DisplayEndMessage(int nBaseScore, int nTimeScore, long lTo
 		
 		msgBox.exec();
 		ReleaseAllKeys();
+
+		// macOS *does* return focus to the main window after closing the
+		// victory dialog; this is here in case that changes
+		this->activateWindow();
 		if (msgBox.clickedButton() == pBtnRestart)
 			return CmdSameLevel;
 			
@@ -1129,7 +1162,7 @@ int TileWorldMainWnd::DisplayEndMessage(int nBaseScore, int nTimeScore, long lTo
 			}
 			
 			msgBox.setTextFormat(Qt::PlainText);
-			msgBox.setText(QString::fromLatin1(szMsg));
+			msgBox.setText(TWTextCoder::decode(szMsg));
 			// setIcon also causes the corresponding system sound to play
 			// setIconPixmap does not
 			QStyle* pStyle = QApplication::style();
@@ -1142,6 +1175,9 @@ int TileWorldMainWnd::DisplayEndMessage(int nBaseScore, int nTimeScore, long lTo
 		}
 		msgBox.exec();
 		ReleaseAllKeys();
+		// macOS doesn't return focus to the main window after closing the death
+		// dialog; this fixes that
+		this->activateWindow();
 	}
 	
 	return CmdProceed;
@@ -1169,7 +1205,7 @@ bool TileWorldMainWnd::SetDisplayMsg(const char* szMsg, int nMSecs, int nBoldMSe
 	uint32_t nCurTime = TW_GetTicks();
 	uint32_t msgUntil = nCurTime + nMSecs;
 	uint32_t boldUntil = nCurTime + nBoldMSecs;
-	const QString sMsg = QString::fromLatin1(szMsg);
+	const QString sMsg = TWTextCoder::decode(szMsg);
 
 	m_pLblShortMsg->setForegroundRole(QPalette::BrightText);
 	m_pLblShortMsg->setText(sMsg);
@@ -1312,7 +1348,7 @@ int TileWorldMainWnd::DisplayInputPrompt(const char* szPrompt, char* pInput, int
 		case INPUT_YESNO:
 		{
 			QMessageBox::StandardButton eBtn = QMessageBox::question(
-				this, TileWorldApp::s_sTitle, QString::fromLatin1(szPrompt),
+				this, TileWorldApp::s_sTitle, TWTextCoder::decode(szPrompt),
 				QMessageBox::Yes|QMessageBox::No);
 			pInput[0] = (eBtn==QMessageBox::Yes) ? 'Y' : 'N';
 			pInput[1] = '\0';
@@ -1324,13 +1360,13 @@ int TileWorldMainWnd::DisplayInputPrompt(const char* szPrompt, char* pInput, int
 		{
 			// TODO: proper validation, maybe embedded prompt
 			QString sText = QInputDialog::getText(this, TileWorldApp::s_sTitle,
-				QString::fromLatin1(szPrompt));
+				TWTextCoder::decode(szPrompt));
 			if (sText.isEmpty())
 				return false;
 			sText.truncate(nMaxLen);
 			if (eInputType == INPUT_ALPHA)
 				sText = sText.toUpper();
-			strcpy(pInput, sText.toLatin1().constData());
+			strcpy(pInput, TWTextCoder::encode(sText).constData());
 			return true;
 		}
 	}
@@ -1361,7 +1397,7 @@ void TileWorldMainWnd::SetSubtitle(const char* szSubtitle)
 {
 	QString sTitle = TileWorldApp::s_sTitle;
 	if (szSubtitle && *szSubtitle)
-		sTitle += QStringLiteral(" - ") + QString::fromLatin1(szSubtitle);
+		sTitle += QStringLiteral(" - ") + TWTextCoder::decode(szSubtitle);
 	setWindowTitle(sTitle);
 }
 
@@ -1452,7 +1488,7 @@ void TileWorldMainWnd::ReadExtensions(gameseries* pSeries)
 	
 	m_ccxLevelset.Clear();
 	if (!m_ccxLevelset.ReadFile(sFilePath, pSeries->count))
-		warn("%s: failed to read file", sFilePath.toLatin1().constData());
+		warn("%s: failed to read file", TWTextCoder::encode(sFilePath).constData()); //is this printing? this should not be spitting out latin-1 OR windows-1252 if it is
 		
 	for (int i = 1; i <= pSeries->count; ++i)
 	{
@@ -1542,7 +1578,7 @@ void TileWorldMainWnd::ShowAbout()
 		if (i > 0)
 			text += QStringLiteral("\n\n");
 		char const *item = vourzhon->items[2*i + 1];
-		text += QString::fromLatin1(item + 2);  // skip over formatting chars
+		text += TWTextCoder::decode(item + 2);  // skip over formatting chars
 	}
 	QMessageBox::about(this, tr("About"), text);
 }
