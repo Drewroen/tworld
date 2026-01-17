@@ -8,12 +8,7 @@
 #include	<stdlib.h>
 #include	<string.h>
 
-//TWPLUSPLUS really just means TW2
-#ifdef TWPLUSPLUS
-#include <SDL2/SDL.h>
-#else
-#include	"SDL.h"
-#endif
+#include	<SDL2/SDL.h>
 
 #include	"sdlsfx.h"
 #include	"../err.h"

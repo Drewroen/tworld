@@ -8,7 +8,7 @@
 #include	<stdlib.h>
 #include	<string.h>
 #include	<ctype.h>
-#include	"SDL.h"
+#include	<SDL2/SDL.h>
 #include	"sdlgen.h"
 #include	"../err.h"
 #include	"../state.h"
@@ -238,20 +238,34 @@ static int layoutscreen(void)
  */
 static int createdisplay(void)
 {
-    int	flags;
+    Uint32 flags;
 
-    if (geng.screen) {
-	SDL_FreeSurface(geng.screen);
+    if (sdl_window) {
+	SDL_DestroyWindow(sdl_window);
+	sdl_window = NULL;
 	geng.screen = NULL;
     }
-    flags = SDL_SWSURFACE | SDL_ANYFORMAT;
+
+    flags = SDL_WINDOW_SHOWN;
     if (fullscreen)
-	flags |= SDL_FULLSCREEN;
-    if (!(geng.screen = SDL_SetVideoMode(screenw, screenh, 32, flags))) {
-	errmsg(NULL, "cannot open %dx%d display: %s\n",
+	flags |= SDL_WINDOW_FULLSCREEN;
+
+    sdl_window = SDL_CreateWindow("Tile World",
+				  SDL_WINDOWPOS_UNDEFINED,
+				  SDL_WINDOWPOS_UNDEFINED,
+				  screenw, screenh, flags);
+    if (!sdl_window) {
+	errmsg(NULL, "cannot create %dx%d window: %s\n",
 		     screenw, screenh, SDL_GetError());
 	return FALSE;
     }
+
+    geng.screen = SDL_GetWindowSurface(sdl_window);
+    if (!geng.screen) {
+	errmsg(NULL, "cannot get window surface: %s\n", SDL_GetError());
+	return FALSE;
+    }
+
     if (geng.screen->w != screenw || geng.screen->h != screenh)
 	warn("requested a %dx%d display, got %dx%d instead",
 	     geng.screen->w, geng.screen->h);
@@ -291,8 +305,7 @@ static void displaymsg(int update)
     }
     puttext(&messageloc, msgdisplay.msg, msgdisplay.msglen, f);
     if (update)
-	SDL_UpdateRect(geng.screen, messageloc.x, messageloc.y,
-				    messageloc.w, messageloc.h);
+	SDL_UpdateWindowSurface(sdl_window);
 }
 
 /* Change the current message-display message. msecs gives the number
@@ -477,8 +490,7 @@ static int displayprompticon(int completed)
     src.w = PROMPTICONW;
     src.h = PROMPTICONH;
     SDL_BlitSurface(prompticons, &src, geng.screen, &promptloc);
-    SDL_UpdateRect(geng.screen, promptloc.x, promptloc.y,
-				promptloc.w, promptloc.h);
+    SDL_UpdateWindowSurface(sdl_window);
     return TRUE;
 }
 
@@ -534,11 +546,10 @@ int displaygame(gamestate const *state, int timeleft, int besttime, int showinit
     displayinfo(state, timeleft, besttime);
     displaymsg(FALSE);
     if (fullredraw) {
-	SDL_UpdateRect(geng.screen, 0, 0, 0, 0);
+	SDL_UpdateWindowSurface(sdl_window);
 	fullredraw = FALSE;
     } else {
-	SDL_UpdateRects(geng.screen,
-			sizeof locrects / sizeof *locrects, locrects);
+	SDL_UpdateWindowSurface(sdl_window);
     }
     return TRUE;
 }
@@ -569,8 +580,7 @@ int displayendmessage(int basescore, int timescore, long totalscore,
 	puttext(&rect, decimal(basescore, 5), -1, PT_RIGHT | PT_UPDATERECT);
 	puttext(&rect, decimal(fullscore, 5), -1, PT_RIGHT | PT_UPDATERECT);
 	puttext(&rect, decimal(totalscore, 7), -1, PT_RIGHT | PT_UPDATERECT);
-	SDL_UpdateRect(geng.screen, hintloc.x, hintloc.y,
-				    hintloc.w, hintloc.h);
+	SDL_UpdateWindowSurface(sdl_window);
     }
     displayprompticon(completed);
     return CmdNone;
@@ -602,7 +612,7 @@ int displaytable(char const *title, tablespec const *table, int completed)
     free(cols);
 
     displayprompticon(completed);
-    SDL_UpdateRect(geng.screen, 0, 0, 0, 0);
+    SDL_UpdateWindowSurface(sdl_window);
     return TRUE;
 }
 
@@ -659,7 +669,7 @@ int displaytiletable(char const *title,
 
     displayprompticon(completed);
 
-    SDL_UpdateRect(geng.screen, 0, 0, 0, 0);
+    SDL_UpdateWindowSurface(sdl_window);
 
     return TRUE;
 }
@@ -733,7 +743,7 @@ int displaylist(char const *title, tablespec const *table, int *idx,
 	    drawtablerow(table, NULL, &n, 0);
 	for ( ; j < topitem + linecount && j < itemcount ; ++j)
 	    drawtablerow(table, colstmp, &n, j == index ? PT_HILIGHT : 0);
-	SDL_UpdateRect(geng.screen, 0, 0, 0, 0);
+	SDL_UpdateWindowSurface(sdl_window);
 
 	n = SCROLL_NOP;
     } while ((*inputcallback)(&n));
@@ -793,7 +803,7 @@ int displayinputprompt(char const *prompt, char *input, int maxlen,
 	input[len] = '_';
 	puttext(&inputrect, input, len + 1, PT_CENTER);
 	input[len] = '\0';
-	SDL_UpdateRect(geng.screen, area.x, area.y, area.w, area.h);
+	SDL_UpdateWindowSurface(sdl_window);
 	ch = (*inputcallback)();
 	if (ch == '\n' || ch < 0)
 	    break;

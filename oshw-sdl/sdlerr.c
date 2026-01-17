@@ -6,6 +6,7 @@
 
 #include	<stdio.h>
 #include	<stdarg.h>
+#include	<SDL2/SDL.h>
 #include	"sdlgen.h"
 
 #ifdef WIN32

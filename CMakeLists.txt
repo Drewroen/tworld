@@ -20,9 +20,7 @@ else()
     message(FATAL_ERROR "${OSHW} is not a valid OSHW setting")
 endif()
 
-if(OSHW STREQUAL "sdl")
-    find_package(SDL REQUIRED)
-endif()
+# SDL2 is found in the oshw-sdl subdirectory for the sdl backend
 
 if(OSHW STREQUAL "qt")
     set(CMAKE_AUTOUIC TRUE)

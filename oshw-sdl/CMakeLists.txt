@@ -1,3 +1,5 @@
+find_package(SDL2 REQUIRED)
+
 add_library(oshw-sdl STATIC "")
 target_sources(oshw-sdl PRIVATE
     ../generic/generic.h
@@ -16,11 +18,11 @@ target_sources(oshw-sdl PRIVATE
     sdltext.c
 )
 
-target_include_directories(oshw-sdl PRIVATE
+target_include_directories(oshw-sdl PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/generic
-    ${SDL_INCLUDE_DIR}
+    ${SDL2_INCLUDE_DIRS}
 )
 
-target_link_libraries(oshw-sdl PUBLIC ${SDL_LIBRARY})
+target_link_libraries(oshw-sdl PUBLIC SDL2::SDL2)
