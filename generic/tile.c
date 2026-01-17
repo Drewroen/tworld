@@ -123,7 +123,7 @@ static tileidinfo const tileidmap[NTILES] = {
     { Key_Blue,			 6,  4,  9,  4, TILEIMG_TRANSPCELS },
     { Key_Yellow,		 6,  7,  9,  7, TILEIMG_TRANSPCELS },
     { Key_Green,		 6,  6,  9,  6, TILEIMG_TRANSPCELS },
-    { Key_Black,		 7,  0, 10,  0, TILEIMG_TRANSPCELS },
+    { Key_Black,		-1, -1, -1, -1, TILEIMG_IMPLICIT },
     { Boots_Ice,		 6, 10,  9, 10, TILEIMG_TRANSPCELS },
     { Boots_Slide,		 6, 11,  9, 11, TILEIMG_TRANSPCELS },
     { Boots_Fire,		 6,  9,  9,  9, TILEIMG_TRANSPCELS },
@@ -1135,6 +1135,41 @@ void freetileset(void)
     freerememberedsurfaces();
 }
 
+/* Load the black key tile from a separate bitmap file. The tile is
+ * expected to be a single tile-sized image with magenta as the
+ * transparent color. Returns TRUE on success.
+ */
+static int loadblackkeytile(char const *filename)
+{
+    TW_Surface	       *tile = NULL;
+    TW_Surface	       *s;
+    uint32_t		magenta;
+
+    tile = TW_LoadBMP(filename, TRUE);
+    if (!tile)
+	return FALSE;
+
+    if (tile->w != geng.wtile || tile->h != geng.htile) {
+	TW_FreeSurface(tile);
+	return FALSE;
+    }
+
+    magenta = TW_MapRGB(tile, 255, 0, 255);
+    s = extractkeyedtile(tile, 0, 0, geng.wtile, geng.htile, magenta);
+    TW_FreeSurface(tile);
+
+    if (!s)
+	return FALSE;
+
+    remembersurface(s);
+    tileptr[Key_Black].celcount = 1;
+    tileptr[Key_Black].transpsize = 0;
+    tileptr[Key_Black].opaque[0] = NULL;
+    tileptr[Key_Black].transp[0] = s;
+
+    return TRUE;
+}
+
 /* Load the set of tile images stored in the given bitmap. Error
  * messages will be displayed if complain is TRUE. The return value is
  * TRUE if the tiles were successfully identified and loaded into
@@ -1143,6 +1178,8 @@ void freetileset(void)
 int loadtileset(char const *filename, int complain)
 {
     TW_Surface	       *tiles = NULL;
+    char		blackkeypath[256];
+    char const	       *sep;
     int			f, w, h;
 
     tiles = TW_LoadBMP(filename, TRUE);
@@ -1160,8 +1197,8 @@ int loadtileset(char const *filename, int complain)
 	h = tiles->h / 16;
 	freetileset();
 	f = settilesize(w, h) && initmaskedtileset(tiles);
-    } else if (tiles->w % 9 == 0 && tiles->h % 16 == 0) {
-	w = tiles->w / 9;
+    } else if (tiles->w % 7 == 0 && tiles->h % 16 == 0) {
+	w = tiles->w / 7;
 	h = tiles->h / 16;
 	freetileset();
 	f = settilesize(w, h) && initsmalltileset(tiles);
@@ -1173,6 +1210,19 @@ int loadtileset(char const *filename, int complain)
     }
 
     TW_FreeSurface(tiles);
+
+    /* Try to load the black key from a separate file */
+    if (f) {
+	sep = strrchr(filename, '/');
+	if (sep) {
+	    snprintf(blackkeypath, sizeof blackkeypath, "%.*s/blackkey.bmp",
+		     (int)(sep - filename), filename);
+	} else {
+	    snprintf(blackkeypath, sizeof blackkeypath, "blackkey.bmp");
+	}
+	loadblackkeytile(blackkeypath);
+    }
+
     return f;
 }
 
